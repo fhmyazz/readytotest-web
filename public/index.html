@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testing Playground</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+  <header class="topbar"><div class="topbar-inner"><a class="brand" href="/">Testing Playground</a><nav class="nav"><a href="/posts.html">Posts</a><a href="/create-post.html">New Post</a><a href="/profile.html">Profile</a><button id="logout-button">Logout</button></nav></div></header>
+  <main class="container">
+    <div class="page-head"><div><h1>Welcome back</h1><p class="muted">A small publishing app for practicing end-to-end application testing.</p></div></div>
+    <div class="stat-grid"><div class="stat"><small>Signed in as</small><div id="current-user" class="stat-number">—</div></div><div class="stat"><small>Your posts</small><div id="my-post-count" class="stat-number">—</div></div><div class="stat"><small>Your comments</small><div id="my-comment-count" class="stat-number">—</div></div></div>
+    <section class="card"><h2>Recent posts</h2><div id="recent-posts" class="post-grid"><p class="muted">Loading...</p></div></section>
+  </main>
+  <script type="module">
+    import { api, auth, logout, escapeHtml, formatDate, requireAuth } from "/app.js"
+    if (requireAuth()) {
+      document.getElementById("logout-button").onclick = logout
+      const user = auth.user(); document.getElementById("current-user").textContent = user?.username || "User"
+      const { data } = await api("/posts?limit=3")
+      const posts = data?.data?.posts || []
+      document.getElementById("recent-posts").innerHTML = posts.length ? posts.map(p => `<article class="post-card"><h3><a href="/post.html?id=${p.id}">${escapeHtml(p.title)}</a></h3><div class="meta"><span>by ${escapeHtml(p.author)}</span><span>${formatDate(p.createdAt)}</span><span>${p.likeCount} likes</span><span>${p.commentCount} comments</span></div><p>${escapeHtml(p.content.slice(0, 180))}${p.content.length > 180 ? "…" : ""}</p></article>`).join("") : `<div class="empty"><p>No posts yet.</p><a href="/create-post.html">Create the first post</a></div>`
+      const own = await api(`/posts?q=${encodeURIComponent(user.username)}&limit=50`)
+      document.getElementById("my-post-count").textContent = (own.data?.data?.posts || []).filter(p => p.userId === user.id).length
+      document.getElementById("my-comment-count").textContent = "—"
+    }
+  </script>
+</body></html>
